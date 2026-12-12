@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem with local inspection or processing.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the observed behavior and use a synthetic or shareable sample where possible.
+        Remove credentials, private media, and personal paths from public logs or reports.
+        For a security issue, follow SECURITY.md rather than posting exploit details here.
+  - type: input
+    id: version
+    attributes:
+      label: Provenance Lab version
+      placeholder: "2.2.1, source commit, or release archive name"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, Python version, FFmpeg/ffprobe version, and browser.
+    validations:
+      required: true
+  - type: dropdown
+    id: operation
+    attributes:
+      label: Affected workflow
+      options:
+        - Setup or launch
+        - Inspection or Content Credentials
+        - Metadata removal copy
+        - Compression experiment
+        - Local platform processing
+        - Detector evidence or observations
+        - Comparison sets, exports, or job history
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include media container, codec, dimensions, duration, and selected settings when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+      description: Include the exact error and whether the original file was affected.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant evidence
+      description: Paste a minimal redacted report excerpt, test output, or screenshot. A platform label observation should include its observation time and scope.
+      render: text

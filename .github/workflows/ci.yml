@@ -1,0 +1,95 @@
+name: Windows tests and source release
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+            requirements-lock.txt
+
+      - name: Install checksum-verified FFmpeg
+        # Windows provider linked by https://ffmpeg.org/download.html.
+        # https://www.gyan.dev/ffmpeg/builds/ documents the ZIP and SHA-256 links.
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'ffmpeg-release-essentials.zip'
+          $destination = Join-Path $env:RUNNER_TEMP 'provenance-lab-ffmpeg'
+          $url = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Invoke-WebRequest -Uri "$url.sha256" -OutFile "$archive.sha256"
+          $checksum = Get-Content -LiteralPath "$archive.sha256" -Raw
+          $expected = [regex]::Match($checksum, '(?im)^\s*([0-9a-f]{64})(?:\s|$)').Groups[1].Value
+          if (-not $expected) { throw 'FFmpeg SHA-256 response was not recognized' }
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $expected) {
+            throw 'FFmpeg download checksum mismatch'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination
+          $executables = @(Get-ChildItem -LiteralPath $destination -Filter ffmpeg.exe -File -Recurse)
+          if ($executables.Count -ne 1) { throw 'Expected one FFmpeg executable' }
+          $bin = $executables[0].Directory.FullName
+          if (-not (Test-Path -LiteralPath (Join-Path $bin 'ffprobe.exe'))) { throw 'FFprobe is missing' }
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Record media tool versions
+        run: |
+          ffmpeg -version
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg failed' }
+          ffprobe -version
+          if ($LASTEXITCODE -ne 0) { throw 'FFprobe failed' }
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-lock.txt -r requirements-dev.txt
+
+      - name: Check installed dependencies
+        run: python -m pip check
+
+      - name: Run regression suite
+        run: python -m pytest tests -q -p no:cacheprovider
+
+      - name: Check release isolation and integrity
+        run: python scripts/build_release.py --self-test
+
+      - name: Build verified source release
+        run: python scripts/build_release.py --output-dir dist
+
+      - name: Retain source release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: provenance-lab-source-${{ github.run_number }}
+          path: |
+            dist/provenance-lab-*.zip
+            dist/provenance-lab-*.manifest.json
+            dist/provenance-lab-*.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

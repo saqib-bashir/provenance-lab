@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an improvement to the local research workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Research or operator problem
+      description: Describe the task that is difficult with the current version.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+      description: Explain the input, desired output, and how you would use the result.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: How should the result be validated?
+      description: Describe useful controls, fixtures, or acceptance criteria. Distinguish measured observations from inferred conclusions.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or references
+      description: Include current workarounds or relevant primary documentation. Do not include account credentials or private samples.

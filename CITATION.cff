@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software in research, cite the software version and retain the experiment's settings, hashes and evidence."
+title: "Provenance Lab"
+type: software
+authors:
+  - name: "Provenance Lab contributors"
+version: 2.3.0
+repository-code: "https://github.com/saqib-bashir/provenance-lab"
+license: Apache-2.0
+date-released: 2026-12-13
+abstract: >-
+  A local research workbench for inspecting embedded C2PA credentials and media
+  metadata, producing controlled derivatives, measuring media preservation and
+  sampled quality, and recording observations bound to exact asset hashes.
+keywords:
+  - media provenance
+  - C2PA
+  - reproducibility
+  - metadata
+  - watermark robustness

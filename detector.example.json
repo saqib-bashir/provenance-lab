@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "execution": "local",
+  "name": "Your authorized detector",
+  "version": "Exact model/build version",
+  "scope": "Watermark scheme and generating providers this detector actually supports",
+  "media_types": ["image", "video"],
+  "timeout_seconds": 120,
+  "command": ["C:\\absolute\\path\\python.exe", "C:\\absolute\\path\\authorized_detector_wrapper.py", "--input", "{input}", "--sha256", "{sha256}"]
+}
