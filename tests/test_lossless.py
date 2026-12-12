@@ -68,3 +68,26 @@ def test_two_audio_tracks_and_subtitle_accounting(tmp_path):
     first, second = report["verification"]["output_tracks"][1:]
     assert first["decoded_sha256"] != second["decoded_sha256"]
     assert output.exists()
+
+
+def test_streamhash_formats_and_rejection():
+    streams = [{"codec_type": "video"}, {"codec_type": "audio"}]
+    a, b = "a" * 64, "b" * 64
+    old = f"0,v,SHA256={a}\n1,a,SHA256={b}"
+    new = f"#format: stream checksums\n#version: 2\n#hash: SHA256\n0, 1345, {a}, S=1, 16, {b}\n1, 20, {b}"
+    assert lossless.encoded_digests(old, streams) == lossless.encoded_digests(new, streams) == [a, b]
+    for bad in (new.replace("SHA256", "SHA512"), old[:-1], old.replace("1,a", "0,a"), ""):
+        with pytest.raises(ValueError):
+            lossless.encoded_digests(bad, streams)
+
+
+def test_webm_opus_preroll_preserved(tmp_path):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("Requires FFmpeg")
+    source = tmp_path / "opus.webm"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=80x48:r=12:d=1",
+                    "-f", "lavfi", "-i", "sine=f=880:r=48000:d=1", "-c:v", "libvpx-vp9",
+                    "-c:a", "libopus", str(source)], check=True, timeout=30)
+    report, _ = engine.execute(source, tmp_path, "verified_video", "medium", {}, lambda _: None)
+    assert report["verification"]["timing_identical"]
+    assert len(report["verification"]["output_tracks"]) == 2

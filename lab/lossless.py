@@ -66,14 +66,40 @@ def summarize(lines, streams):
             for i, s in enumerate(streams)]
 
 
+def encoded_digests(text, streams):
+    """Read legacy streamhash rows and the FFmpeg 9 checksum table."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    table = "#hash: SHA256" in lines
+    hashes = []
+    for line in lines:
+        if line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split(",")]
+        idx = len(hashes)
+        if len(parts) < 3 or idx >= len(streams) or parts[0] != str(idx):
+            raise ValueError("Invalid encoded stream index or layout")
+        if table:
+            if not parts[1].isdigit() or int(parts[1]) <= 0:
+                raise ValueError("Invalid encoded stream size")
+            digest = parts[2]
+        else:
+            if parts[1] != streams[idx]["codec_type"][0] or not parts[2].startswith("SHA256="):
+                raise ValueError("Invalid encoded stream type or hash algorithm")
+            digest = parts[2][7:]
+        if not re.fullmatch("[0-9a-fA-F]{64}", digest):
+            raise ValueError("Invalid encoded SHA-256")
+        hashes.append(digest.lower())
+    if len(hashes) != len(streams):
+        raise ValueError("Missing encoded stream hash")
+    return hashes
+
+
 def inspect_streams(path, streams, scratch):
     from .engine import ffargs, run
     inputs = ffargs(path)
     maps = [arg for stream in streams for arg in ("-map", "0:" + str(stream["index"]))]
     encoded = run(inputs + maps + ["-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"])
-    packets = [line.strip() for line in encoded.splitlines() if line.strip()]
-    if len(packets) != len(streams) or any(not re.search(r"SHA256=[0-9a-fA-F]{64}$", line) for line in packets):
-        raise ValueError("Missing encoded stream hash")
+    packets = encoded_digests(encoded, streams)
     ledger = scratch / "frames.sha256"
     command = inputs[:4] + ["-xerror", "-copyts", "-noautorotate"] + inputs[4:] + maps
     command += ["-c:v", "rawvideo", "-threads:v", "1", "-fps_mode:v", "passthrough",
@@ -84,8 +110,8 @@ def inspect_streams(path, streams, scratch):
         raise ValueError("Full verification exceeded the 256 MiB frame ledger limit")
     with ledger.open(encoding="utf8") as reader:
         records = summarize(reader, streams)
-    for row, line in zip(records, packets):
-        row["encoded_sha256"] = line.rsplit("=", 1)[1]
+    for row, digest in zip(records, packets):
+        row["encoded_sha256"] = digest
     return records
 
 
@@ -101,7 +127,7 @@ def clean(source, folder, before, stage):
     with tempfile.TemporaryDirectory(dir=folder, prefix="verify-") as tmp:
         scratch = Path(tmp)
         candidate = scratch / output.name
-        command = ffargs(source)
+        command = ffargs(source) + ["-copyts"]
         for stream in streams:
             command.extend(["-map", "0:" + str(stream["index"])])
         command += ["-map_metadata", "-1", "-map_metadata:s", "-1", "-map_chapters", "-1",

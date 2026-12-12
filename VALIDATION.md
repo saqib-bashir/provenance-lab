@@ -13,7 +13,15 @@ credential. The signed MP4 changed from a parsed embedded credential to none
 found by the offline SDK, with matching encoded, decoded and timing checks.
 The certificate is untrusted by design. These fixtures do not establish the
 presence or removal of any provider watermark or predict a platform decision.
-Actual generator exports and all codec/container combinations remain untested.
+These tests did not use actual generator exports or cover every codec combination.
+
+An additional local matrix passed with 10-bit HEVC carrying BT.2020/PQ flags,
+variable-frame-rate H.264, AV1 and WebM with VP9/Opus. The original WebM
+remux shifted presentation by 7 ms and was rejected. Preserving source
+timestamps fixed that case. The first hosted run also revealed a change
+in FFmpeg 9.1 streamhash syntax. Both output layouts are supported. After
+the compatibility fixes, 15 focused local tests passed, including the new
+Opus and checksum cases. See GitHub Actions for the full hosted suite.
 
 # Version 2.3.0 validation — 13 December 2026
 

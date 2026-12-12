@@ -44,3 +44,4 @@ The research guide, platform processing guide, detector access notes and source 
 
 - F1. [FFmpeg command line](https://ffmpeg.org/ffmpeg.html) covers stream copying, metadata mapping, timestamp handling and demuxer time bases.
 - F2. [FFmpeg format documentation](https://ffmpeg.org/ffmpeg-formats.html) describes framehash and streamhash. This tool explicitly selects SHA-256 and a decoded audio format.
+- F3. [FFmpeg hash muxer source](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/hashenc.c) documents the legacy and version 2 streamhash output layouts.
