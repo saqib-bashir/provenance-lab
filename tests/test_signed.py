@@ -65,3 +65,11 @@ def test_real_signed_credentials_removed_from_preserved_media(tmp_path, extensio
     assert any(d["code"] == "algorithmicMedia" and d["channel"] == "Active C2PA action"
                for d in report["before"]["source_declarations"])
     assert not report["after"]["source_declarations"]
+    if extension == ".mp4":
+        verify_dir = tmp_path / "verified"
+        verify_dir.mkdir()
+        checked, clean = execute(signed, verify_dir, "verified_video", "medium",
+                                 {"filename": signed.name, "model": "Unknown generator"}, lambda _: None)
+        assert checked["before"]["c2pa"]["status"] == "present"
+        assert checked["after"]["c2pa"]["status"] == "not_found"
+        assert checked["verification"]["timing_identical"] and clean.is_file()

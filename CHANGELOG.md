@@ -1,3 +1,9 @@
+# Version 2.4.0 — 13 December 2026
+
+- Add model-independent video container cleanup with SHA-256 checks on every retained encoded track, decoded video frame, audio block and presentation timeline.
+- Report omitted streams, chapters, track counts and evidence in the user interface and JSON. Reject differences before releasing a copy.
+- Add integration cases for five container types, signed media, two audio tracks, timed text and failed verification.
+
 # Version 2.3.0 — 13 December 2026
 
 - Add a verified still-image PNG rebuild and GPT Image 2.5 and 2.6 source suggestions.

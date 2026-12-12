@@ -573,3 +573,25 @@ def test_pixel_rebuild_rejects_video_and_high_precision(client):
     Image.new("I;16", (15, 10), 1024).save(image, "PNG")
     job = finished(client, upload(client, image.getvalue(), operation="pixel_copy"))
     assert job["status"] == "failed"
+
+
+def test_verified_cleanup_api(client, video_bytes, png_bytes):
+    assert client.post("/api/jobs", files={"file": ("still.png", png_bytes)},
+                       data={"operation": "verified_video"}).status_code == 400
+    job_id = upload(client, video_bytes, "research.mp4", "verified_video")
+    report = completed(client, job_id)["report"]
+    proof = report["verification"]
+    assert proof["original_tracks"] == proof["output_tracks"]
+    assert [s["type"] for s in proof["original_tracks"]] == ["video", "audio"]
+    assert proof["original_tracks"][0]["frames_or_blocks"] == 4
+    assert proof["original_tracks"][1]["frames_or_blocks"] > 0
+    assert not any(t["key"] in {"title", "comment"} for t in report["after"]["metadata"])
+    output = client.get(f"/api/jobs/{job_id}/files/output").content
+    assert sha256(output) == report["after"]["sha256"] != sha256(video_bytes)
+    assert proof["timing_identical"] and proof["packet_hashes_identical"]
+    assert report["after"]["synthid"]["status"] == "not_tested"
+    assert not list((client.app.state.root / job_id).glob("verify-*"))
+    bundle = client.get(f"/api/jobs/{job_id}/files/bundle")
+    with zipfile.ZipFile(io.BytesIO(bundle.content)) as archive:
+        assert "VERIFIED_VIDEO.md" in archive.namelist()
+        assert json.loads(archive.read("report.json"))["verification"] == proof

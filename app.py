@@ -33,7 +33,7 @@ from lab.studies import paired_observations
 from lab.launcher import WorkspaceInUse, reserve_loopback_port, workspace_lease
 
 APP_DIR = Path(__file__).resolve().parent
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 PROCESSING_OPERATIONS = {"social_transcode", "strip_social_transcode"}
 MAX_BYTES = 1024 * 1024 * 1024
 MAX_JOBS = 50
@@ -100,6 +100,8 @@ def probe_processing_duration(path):
 def working_bytes(source_size, operation, profile=None, duration=None):
     """Conservative full-job allowance, including retained media and copy overhead."""
     projected = int(source_size) * 4
+    if operation == "verified_video":
+        projected += 256 * 1024 * 1024
     if operation == "pixel_copy":
         projected += 180 * 1024 * 1024
     if operation in PROCESSING_OPERATIONS:
@@ -265,13 +267,15 @@ def create_app(data_dir=None):
         return {"profiles": public_profiles(), "scope": "Local two-stage research transcodes. These are explicit experimental presets, not Instagram's proprietary settings or a TikTok labeling prediction."}
 
     @app.post("/api/jobs", status_code=202)
-    async def create_job(file: UploadFile = File(...), operation: Literal["inspect", "metadata_copy", "pixel_copy", "transcode", "social_transcode", "strip_social_transcode"] = Form("inspect"), strength: Literal["low", "medium", "high"] = Form("medium"), source_model: str = Form(""), profile: Literal["mobile_720p", "mobile_1080p", "vp9_720p"] = Form("mobile_720p")):
+    async def create_job(file: UploadFile = File(...), operation: Literal["inspect", "verified_video", "metadata_copy", "pixel_copy", "transcode", "social_transcode", "strip_social_transcode"] = Form("inspect"), strength: Literal["low", "medium", "high"] = Form("medium"), source_model: str = Form(""), profile: Literal["mobile_720p", "mobile_1080p", "vp9_720p"] = Form("mobile_720p")):
         name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
         if not name or len(name) > 240 or any(ord(c) < 32 for c in name):
             raise HTTPException(400, "A valid filename is required")
         ext = Path(name).suffix.lower()
         if ext not in EXTENSIONS:
             raise HTTPException(400, "Supported: JPG, PNG, WebP, MP4, MOV, M4V, MKV, WebM")
+        if operation == "verified_video" and ext not in VIDEO_EXTENSIONS:
+            raise HTTPException(400, "Verified cleanup requires a video")
         if operation == "pixel_copy" and ext in VIDEO_EXTENSIONS:
             raise HTTPException(400, "PNG rebuild requires a still image")
         if operation in PROCESSING_OPERATIONS and ext not in VIDEO_EXTENSIONS:
@@ -608,6 +612,8 @@ def create_app(data_dir=None):
                 archive.write(APP_DIR / "docs" / "THESIS_NOTES.md", "THESIS_NOTES.md")
                 archive.write(APP_DIR / "RESEARCH_GUIDE.md", "RESEARCH_GUIDE.md")
                 archive.write(APP_DIR / "DETECTOR_ACCESS.md", "DETECTOR_ACCESS.md")
+                if report.get("operation") == "verified_video":
+                    archive.write(APP_DIR / "docs" / "VERIFIED_VIDEO.md", "VERIFIED_VIDEO.md")
                 if report.get("pipeline"):
                     archive.write(APP_DIR / "PLATFORM_PROCESSING.md", "PLATFORM_PROCESSING.md")
             return Response(buffer.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="experiment_{job_id[:8]}.zip"'})

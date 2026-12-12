@@ -54,6 +54,7 @@ and ffprobe. See [Support](SUPPORT.md) if setup or launch fails, and
 
    | Experiment | What it does |
    |---|---|
+   | **Verified video cleanup** | Rebuilds the video container and compares all retained encoded streams, decoded frames, audio blocks and timing. |
    | **Metadata removal copy** | Creates a separate copy with recognized metadata structures removed or neutralized, then rescans and checks preservation. |
    | **Rebuild as PNG** | Copies supported still images into a new PNG and checks displayed RGBA samples, including transparency. |
    | **Re-encode robustness test** | Produces a JPEG image or H.264/AAC video at a selected compression strength. |
@@ -76,6 +77,26 @@ exact processing recipe**. They do not predict whether TikTok will label a file.
 The **Local processing stages** panel provides inspected intermediate files,
 codec/frame-rate information, and recorded transformation commands. Read
 [Platform processing](PLATFORM_PROCESSING.md) before interpreting these results.
+
+## Verified video cleanup
+
+Choose a video, select **Verified video cleanup**, then click **Run experiment**.
+After verification, select **Download verified video**. Save the JSON report or
+reproducibility bundle with the original and output. The app accepts MP4, MOV,
+M4V, MKV and WebM with supported codecs from any source. Type the model and
+version if known. No model account is required. Use a current FFmpeg build
+with framehash, streamhash and demuxer time base support (tested with 7.1).
+
+This mode copies playable video and audio into a fresh container, omits input
+metadata mappings, chapters, subtitles, cover art and non-A/V tracks, and checks
+the result before publishing it. It never falls back to lossy encoding.
+It may reject files with changed timing, display settings, incompatible codecs
+or incomplete verification. The source is preserved.
+
+This is a metadata experiment. Encoded payloads stay intact, including any
+watermark or identifying data inside them. New muxer tags, required technical
+fields and unrecognized provenance may remain. Check C2PA status independently.
+See [verification method](docs/VERIFIED_VIDEO.md) for exactly what is compared.
 
 ## GPT Image and video research
 

@@ -1,3 +1,20 @@
+# Version 2.4.0 validation — 13 December 2026
+
+Windows, Python 3.13, FFmpeg 7.1. The local run passed 205 tests and four
+subtests in 170.40 seconds with two existing test-client deprecation warnings.
+A focused rerun checked that the evidence bundle also carries the verification
+method and matching report. Headless Edge exercised synthetic MP4 upload, model
+entry, verified cleanup, six-frame count, download and a 390-pixel viewport.
+
+Synthetic H.264 samples covered MP4, M4V, MOV and MKV. A VP9 sample covered
+WebM. Separate MP4 tests included AAC sound, two different audio tracks and
+a subtitle, deliberate verification mismatch, and an ephemeral test-signed
+credential. The signed MP4 changed from a parsed embedded credential to none
+found by the offline SDK, with matching encoded, decoded and timing checks.
+The certificate is untrusted by design. These fixtures do not establish the
+presence or removal of any provider watermark or predict a platform decision.
+Actual generator exports and all codec/container combinations remain untested.
+
 # Version 2.3.0 validation — 13 December 2026
 
 The Windows Python 3.13 regression run passed 196 tests and four subtests in

@@ -221,7 +221,7 @@ def transform(src, folder, operation, strength, before):
 
 
 def execute(src, folder, operation, strength, source_model, stage, *, profile="mobile_720p"):
-    supported = {"inspect", "metadata_copy", "pixel_copy", "transcode", "social_transcode", "strip_social_transcode"}
+    supported = {"verified_video", "inspect", "metadata_copy", "pixel_copy", "transcode", "social_transcode", "strip_social_transcode"}
     if operation not in supported:
         raise ValueError("Unsupported processing operation")
     distribution = operation in {"social_transcode", "strip_social_transcode"}
@@ -248,7 +248,12 @@ def execute(src, folder, operation, strength, source_model, stage, *, profile="m
             except ValueError as exc:
                 report["environment"][tool] = str(exc)
     output = None
-    if operation != "inspect":
+    if operation == "verified_video":
+        from .lossless import clean
+        output, report["after"], report["transform"], report["verification"] = clean(src, folder, before, stage)
+        report["quality"] = {"status": "verified_identical", "scope": report["verification"]["scope"],
+                             "watermark_conclusion": "none"}
+    elif operation != "inspect":
         stage("Creating research copy")
         if distribution:
             from .processing import run_pipeline

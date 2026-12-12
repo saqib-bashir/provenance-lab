@@ -39,3 +39,8 @@ The research guide, platform processing guide, detector access notes and source 
 - [github.com · synthid-text](https://github.com/google-deepmind/synthid-text) in DETECTOR_ACCESS.md
 - [seed.bytedance.com · seedance2_5](https://seed.bytedance.com/en/seedance2_5) in RESEARCH_GUIDE.md
 - [www.byteplus.com · dreamina-seedance2-5](https://www.byteplus.com/en/blog/dreamina-seedance2-5) in RESEARCH_GUIDE.md
+
+## Verified video cleanup · 13 December 2026
+
+- F1. [FFmpeg command line](https://ffmpeg.org/ffmpeg.html) covers stream copying, metadata mapping, timestamp handling and demuxer time bases.
+- F2. [FFmpeg format documentation](https://ffmpeg.org/ffmpeg-formats.html) describes framehash and streamhash. This tool explicitly selects SHA-256 and a decoded audio format.

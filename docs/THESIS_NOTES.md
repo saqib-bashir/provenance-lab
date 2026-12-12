@@ -23,3 +23,7 @@ The new PNG control rebuilds pixels and checks equality of decoded RGBA samples 
 ## Add an entry for each study session
 
 Record the UTC date, experiment and source IDs, software version and settings, assets and hashes, observations and evidence locations, protocol deviations, exclusions, competing explanations and references with access dates. Keep private entries outside the repository. See [reference log](REFERENCES.md).
+
+## 13 December 2026 · Add a verified video control
+
+Use a fresh container with preserved compressed A/V payloads as a control for tests that change samples. Record all omitted tracks and compare the verified output against the original. Separate metadata survival, decoded media identity, detector outcome and platform observations. Document any unsupported file or mismatch. The model name is a declaration and cannot establish model-specific support by itself. See the [method](VERIFIED_VIDEO.md).
